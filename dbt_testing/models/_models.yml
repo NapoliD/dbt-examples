@@ -1,0 +1,116 @@
+version: 2
+
+# ─────────────────────────────────────────────────────────────────────────────
+# This file demonstrates EVERY tier of dbt testing on a single model.
+# Read it top to bottom — it's structured as a tutorial.
+# ─────────────────────────────────────────────────────────────────────────────
+
+models:
+
+  - name: users_clean
+    description: |
+      Cleaned user dimension. Used to demonstrate the five tiers of dbt tests:
+        1. Generic tests (built-in)
+        2. dbt_utils tests
+        3. dbt_expectations tests
+        4. Singular tests (in tests/)
+        5. Unit tests (in this same file, see below)
+
+    columns:
+
+      # ─── Tier 1: built-in generic tests ──────────────────────────────────
+      - name: user_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: email
+        description: "Lowercased, trimmed."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: plan
+        description: "Subscription plan."
+        data_tests:
+          - accepted_values:
+              values: ['free', 'pro', 'enterprise']
+              # severity: warn  # uncomment to make this a warning, not an error
+
+      # ─── Tier 2: dbt_utils tests ─────────────────────────────────────────
+      - name: age
+        description: "User-reported age."
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 13       # COPPA floor
+              max_value: 120
+              inclusive: true
+
+      - name: country_code
+        description: "ISO 3166-1 alpha-2."
+        data_tests:
+          - dbt_utils.not_empty_string
+
+      # ─── Tier 3: dbt_expectations tests ──────────────────────────────────
+      - name: signup_date
+        description: "Day the user signed up."
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: "'2020-01-01'"
+              max_value: "current_date"
+          - dbt_expectations.expect_column_values_to_match_regex:
+              regex: '^\d{4}-\d{2}-\d{2}$'
+              # Run only against the source — date casts will reformat
+
+
+  - name: user_revenue
+    description: "Per-user revenue rollup. Has a singular test + unit test."
+    columns:
+      - name: user_id
+        data_tests:
+          - unique
+          - not_null
+      - name: total_revenue
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100000
+      - name: purchases
+        data_tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+    # ─── Tier 5: unit tests (dbt 1.8+) ───────────────────────────────────────
+    # Unit tests run against synthetic input, NOT against the warehouse.
+    # They're fast, deterministic, and catch transformation bugs at parse time.
+    unit_tests:
+
+      - name: test_user_with_no_purchases_gets_zero_revenue
+        description: "A user with zero purchase events should appear with total_revenue=0, not be filtered out."
+        model: user_revenue
+        given:
+          - input: ref('users_clean')
+            rows:
+              - {user_id: 1, email: 'a@example.com', age: 30, plan: 'free', signup_date: '2024-01-01', country_code: 'AR'}
+          - input: ref('events')
+            rows: []   # no events at all
+        expect:
+          rows:
+            - {user_id: 1, email: 'a@example.com', plan: 'free', total_revenue: 0, purchases: 0, last_purchase_at: null}
+
+      - name: test_revenue_sums_only_purchase_events
+        description: "login/logout events must not contribute to revenue."
+        model: user_revenue
+        given:
+          - input: ref('users_clean')
+            rows:
+              - {user_id: 1, email: 'a@example.com', age: 30, plan: 'pro', signup_date: '2024-01-01', country_code: 'AR'}
+          - input: ref('events')
+            rows:
+              - {event_id: 'e1', user_id: 1, event_type: 'login',    event_ts: '2024-03-01 09:00:00', amount: null}
+              - {event_id: 'e2', user_id: 1, event_type: 'purchase', event_ts: '2024-03-01 09:30:00', amount: 49.90}
+              - {event_id: 'e3', user_id: 1, event_type: 'logout',   event_ts: '2024-03-01 10:00:00', amount: null}
+        expect:
+          rows:
+            - {user_id: 1, email: 'a@example.com', plan: 'pro', total_revenue: 49.90, purchases: 1, last_purchase_at: '2024-03-01 09:30:00'}

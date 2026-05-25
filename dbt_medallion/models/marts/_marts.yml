@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      Customer dimension with lifetime aggregates and value tier classification.
+      Contract enforced — schema changes break the build deliberately.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_id
+        data_type: integer
+        description: "Primary key."
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests:
+          - unique
+          - not_null
+      - name: email
+        data_type: varchar
+        description: "Lowercased email."
+        constraints:
+          - type: not_null
+      - name: first_name
+        data_type: varchar
+      - name: last_name
+        data_type: varchar
+      - name: country_code
+        data_type: varchar
+      - name: signup_date
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: lifetime_orders
+        data_type: bigint
+        description: "Number of completed orders, lifetime."
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: lifetime_gross
+        data_type: decimal(12,2)
+        description: "Sum of gross_amount across completed orders."
+      - name: first_order_at
+        data_type: timestamp
+      - name: last_order_at
+        data_type: timestamp
+      - name: value_tier
+        data_type: varchar
+        description: "Coarse classification: never_purchased | low_value | mid_value | high_value."
+        data_tests:
+          - accepted_values:
+              values: ['never_purchased', 'low_value', 'mid_value', 'high_value']
+
+  - name: fct_orders
+    description: "Order fact at one-row-per-order grain with payment rollup."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: payment_state
+        data_tests:
+          - accepted_values:
+              values: ['paid', 'partial', 'unpaid', 'refunded']
+      - name: gross_amount
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: fct_daily_revenue
+    description: "Daily revenue rollup. Source of truth for the finance dashboard."
+    columns:
+      - name: order_date
+        data_tests:
+          - unique
+          - not_null
+      - name: orders
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: gross_revenue
+        data_tests:
+          - not_null
+
+exposures:
+  - name: finance_dashboard
+    type: dashboard
+    maturity: high
+    url: https://example.com/dashboards/finance  # fictional
+    description: >
+      Finance team daily revenue dashboard. Owned by the Finance Analytics team.
+      If any of the upstream models break, this dashboard is wrong — that is why
+      `fct_daily_revenue` is gated by tests in CI.
+    depends_on:
+      - ref('fct_daily_revenue')
+      - ref('dim_customers')
+    owner:
+      name: Finance Analytics (fictional)
+      email: finance-analytics@example.com

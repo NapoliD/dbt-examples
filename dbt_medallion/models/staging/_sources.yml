@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw seed data representing the bronze layer of the medallion architecture.
+      In a real deployment this would be the schema where an ingestion tool
+      (Fivetran, Airbyte, custom EL) lands data unmodified.
+    schema: raw
+    tables:
+      - name: raw_customers
+        description: "Fictional customer records. All PII is synthetic."
+        columns:
+          - name: customer_id
+            description: "Surrogate id from the source system."
+            data_tests:
+              - unique
+              - not_null
+          - name: email
+            description: "Synthetic email — uses example.com domain (RFC 2606)."
+          - name: signup_date
+            description: "Date the customer first signed up."
+
+      - name: raw_orders
+        description: "Fictional order records."
+        columns:
+          - name: order_id
+            data_tests:
+              - unique
+              - not_null
+          - name: customer_id
+            data_tests:
+              - relationships:
+                  to: source('raw', 'raw_customers')
+                  field: customer_id
+          - name: status
+            data_tests:
+              - accepted_values:
+                  values: ['completed', 'refunded', 'cancelled', 'pending']
+
+      - name: raw_payments
+        description: "Fictional payment records, one or more per order."
+        columns:
+          - name: payment_id
+            data_tests:
+              - unique
+              - not_null
+          - name: order_id
+            data_tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'raw_orders')
+                  field: order_id

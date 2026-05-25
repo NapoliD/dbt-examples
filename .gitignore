@@ -1,0 +1,24 @@
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# DuckDB local databases used by examples
+*.duckdb
+*.duckdb.wal
+
+# profiles.yml is gitignored — use the *.example template instead
+profiles.yml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.python-version
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

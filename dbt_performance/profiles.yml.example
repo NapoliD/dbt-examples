@@ -1,0 +1,34 @@
+dbt_performance:
+  target: dev
+  outputs:
+
+    # ---- Default: DuckDB (zero credentials, runs locally) ----
+    dev:
+      type: duckdb
+      path: 'dev.duckdb'
+      threads: 4
+
+    # ---- Snowflake: best target for the patterns in this project ----
+    # snowflake:
+    #   type: snowflake
+    #   account: <account_locator>
+    #   user: <username>
+    #   password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+    #   role: TRANSFORMER
+    #   database: ANALYTICS
+    #   warehouse: TRANSFORMING_XS
+    #   schema: dbt_performance
+    #   threads: 8
+    #   query_tag: 'dbt_performance'       # set by tag_session() macro
+    #   client_session_keep_alive: False
+
+    # ---- BigQuery ----
+    # bigquery:
+    #   type: bigquery
+    #   method: service-account
+    #   project: <gcp-project-id>
+    #   dataset: dbt_performance
+    #   keyfile: ~/.gcp/dbt-sa.json
+    #   threads: 8
+    #   location: US
+    #   maximum_bytes_billed: 100000000000   # 100 GB hard cap per query

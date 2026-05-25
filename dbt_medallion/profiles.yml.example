@@ -1,0 +1,56 @@
+# Copy this file to ~/.dbt/profiles.yml (or set DBT_PROFILES_DIR=. to use it locally)
+# DuckDB is the default — zero credentials, runs anywhere.
+
+dbt_medallion:
+  target: dev
+  outputs:
+
+    # ---- DEFAULT: DuckDB (local file, no credentials) ----
+    dev:
+      type: duckdb
+      path: 'dev.duckdb'
+      threads: 4
+
+    # ---- Snowflake ----
+    # snowflake:
+    #   type: snowflake
+    #   account: <account_locator>
+    #   user: <username>
+    #   password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+    #   role: TRANSFORMER
+    #   database: ANALYTICS
+    #   warehouse: TRANSFORMING
+    #   schema: dbt_medallion
+    #   threads: 8
+    #   query_tag: 'dbt_medallion'
+
+    # ---- BigQuery ----
+    # bigquery:
+    #   type: bigquery
+    #   method: service-account
+    #   project: <gcp-project-id>
+    #   dataset: dbt_medallion
+    #   keyfile: ~/.gcp/dbt-sa.json
+    #   threads: 8
+    #   location: US
+
+    # ---- Redshift ----
+    # redshift:
+    #   type: redshift
+    #   host: <cluster>.redshift.amazonaws.com
+    #   user: <username>
+    #   password: "{{ env_var('REDSHIFT_PASSWORD') }}"
+    #   port: 5439
+    #   dbname: analytics
+    #   schema: dbt_medallion
+    #   threads: 4
+
+    # ---- Databricks SQL ----
+    # databricks:
+    #   type: databricks
+    #   host: <workspace>.cloud.databricks.com
+    #   http_path: /sql/1.0/warehouses/<warehouse_id>
+    #   token: "{{ env_var('DATABRICKS_TOKEN') }}"
+    #   catalog: main
+    #   schema: dbt_medallion
+    #   threads: 8

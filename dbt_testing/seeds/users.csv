@@ -1,0 +1,11 @@
+user_id,email,age,plan,signup_date,country
+1,alice@example.com,28,pro,2024-01-15,AR
+2,bob@example.com,34,free,2024-01-22,IT
+3,carla@example.com,45,enterprise,2024-02-01,BR
+4,dario@example.com,22,free,2024-02-08,AR
+5,eva@example.com,67,pro,2024-02-14,IT
+6,fabio@example.com,31,free,2024-02-20,IT
+7,gina@example.com,29,pro,2024-03-01,MX
+8,hugo@example.com,52,enterprise,2024-03-08,CL
+9,iris@example.com,38,free,2024-03-15,UY
+10,julia@example.com,26,pro,2024-03-22,AR

@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: orders_table
+    description: "Full-refresh table with clustering + partitioning. Pattern for small/mid facts."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: orders_incremental_merge
+    description: "Incremental merge with schema-change handling + sized warehouse."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: orders_view
+    description: "View — zero storage, query-time compute."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: orders_materialized_view
+    description: "Materialized view aggregation. Pattern for hot BI queries."

@@ -1,0 +1,33 @@
+name: 'dbt_performance'
+version: '1.0.0'
+config-version: 2
+
+profile: 'dbt_performance'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Query tagging via on-run-start: stamps every model with project + invocation_id,
+# so you can attribute warehouse spend back to dbt in your billing dashboards.
+on-run-start:
+  - "{{ tag_session() }}"
+
+models:
+  dbt_performance:
+    +materialized: table
+
+seeds:
+  dbt_performance:
+    +schema: raw
+
+vars:
+  # Used by tag_session() macro
+  cost_center: 'data-engineering'

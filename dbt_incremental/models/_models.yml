@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: events_append
+    description: "Incremental with `append`. Cheapest. No duplicate protection."
+    columns:
+      - name: event_id
+        data_tests: [not_null]   # NOT unique — append can duplicate by design
+
+  - name: events_merge
+    description: "Incremental with `merge`. Upsert. The safe default."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: events_insert_overwrite
+    description: "Incremental with `insert_overwrite`. Replaces whole partitions."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_date
+        data_tests: [not_null]
+
+  - name: events_microbatch
+    description: "Incremental with `microbatch` (dbt 1.9+). Time-partitioned, backfill-friendly."
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_ts
+        data_tests: [not_null]

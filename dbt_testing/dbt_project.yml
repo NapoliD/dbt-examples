@@ -1,0 +1,26 @@
+name: 'dbt_testing'
+version: '1.0.0'
+config-version: 2
+
+profile: 'dbt_testing'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  dbt_testing:
+    +materialized: view
+
+seeds:
+  dbt_testing:
+    +schema: raw
+
+# dbt 1.8+ unit tests live under models/ as YAML; nothing extra needed here.

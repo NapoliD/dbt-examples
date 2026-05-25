@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned customer dimension at one-row-per-customer grain."
+    columns:
+      - name: customer_id
+        description: "Primary key from the source system."
+        data_tests:
+          - unique
+          - not_null
+      - name: email
+        description: "Lowercased, trimmed."
+        data_tests:
+          - not_null
+      - name: country_code
+        description: "ISO 3166-1 alpha-2 country code."
+
+  - name: stg_orders
+    description: "Cleaned order facts, cancelled orders excluded."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: ['completed', 'refunded', 'pending']
+      - name: gross_amount
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100000
+
+  - name: stg_payments
+    description: "Cleaned payment facts."
+    columns:
+      - name: payment_id
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: payment_method
+        data_tests:
+          - accepted_values:
+              values: ['credit_card', 'debit_card', 'paypal', 'bank_transfer']
